@@ -35,7 +35,10 @@ def compare(img1, img2, gray=False):
         p = subprocess.run(["ffmpeg", "-i", img1, "-i", img2, "-lavfi",
                             f"[0]format={fmt}[a];[1]format={fmt}[b];[a][b]{f}",
                             "-f", "null", "-"], capture_output=True, text=True)
-        line = [l for l in p.stderr.splitlines() if f.upper() in l][-1]
+        lines = [l for l in p.stderr.splitlines() if f.upper() in l]
+        if p.returncode != 0 or not lines:
+            raise RuntimeError(f"ffmpeg {f} failed on {img1} / {img2}:\n{p.stderr}")
+        line = lines[-1]
         if f == "psnr":
             result.append(float(line.split("average:")[1].split()[0]))
         else:
@@ -88,23 +91,28 @@ class ColorTranslator:
         # go through the anti-diagonals (i + j = constant).
         # even diagonals go up (row decreasing), odd ones go down
         n = 8
+        block = np.asarray(block)
+        if block.shape != (n, n):
+            raise ValueError(f"zigzag needs an 8x8 block, got {block.shape}")
         out = []
         for d in range(2 * n - 1):
             if d % 2 == 0:
                 i = min(d, n - 1)
                 while i >= 0 and d - i < n:
-                    out.append(int(block[i][d - i]))
+                    out.append(block[i, d - i].item())  # .item() keeps 2.7 as 2.7
                     i -= 1
             else:
                 j = min(d, n - 1)
                 while j >= 0 and d - j < n:
-                    out.append(int(block[d - j][j]))
+                    out.append(block[d - j, j].item())
                     j -= 1
         return out
 
     def inverse_zigzag(self, values):
         # same walk as zigzag() but writing instead of reading
         n = 8
+        if len(values) != n * n:
+            raise ValueError(f"inverse_zigzag needs 64 values, got {len(values)}")
         block = np.zeros((n, n))
         k = 0
         for d in range(2 * n - 1):
@@ -217,7 +225,9 @@ class DWT:
                 x = np.abs(x)  # details can be negative
                 x = x / (x.max() + 1e-9) * 255 * 3  # *3 so you can see something
             else:
-                x = (x - x.min()) / (x.max() - x.min()) * 255
+                span = x.max() - x.min()
+                # a flat LL (constant image) would divide by 0 -> NaN
+                x = (x - x.min()) / span * 255 if span > 0 else np.zeros_like(x)
             return np.clip(x, 0, 255)
 
         top = np.hstack([norm(LL, False), norm(LH, True)])
@@ -500,6 +510,8 @@ if __name__ == "__main__":
     if len(sys.argv) == 5 and sys.argv[1] == "rgb":
         exercise2([tuple(int(x) for x in sys.argv[2:5])])
     elif len(sys.argv) == 2:
+        if sys.argv[1] not in exercises:
+            sys.exit(f"unknown exercise '{sys.argv[1]}', choose one of {', '.join(exercises)}")
         exercises[sys.argv[1]]()
     else:
         for ex in exercises.values():
