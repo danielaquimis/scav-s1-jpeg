@@ -4,20 +4,27 @@ Two AIs reviewed `first_seminar.py`:
 
 | # | AI | What it was asked for | Output |
 |---|----|-----------------------|--------|
-| 1 | ChatGPT | code review + unit tests | review text (kept in the [appendix](#appendix-chatgpt-review-original-answer)); its test file was **not delivered** to the repo |
+| 1 | ChatGPT | maths review, bug hunt, unit tests (3 prompts) | review text (kept in the [appendix](#appendix-chatgpt-review-original-answer)); its test file was **not delivered** to the repo |
 | 2 | Claude (Claude Code, Opus 5.5) | code review + unit tests that really run with `pytest` | the review table below, `test_first_seminar.py` (92 tests) |
 
 ## 1. Prompts used
 
-**Prompt 1 (ChatGPT)**
+### ChatGPT (3 prompts, `first_seminar.py` uploaded)
 
-> _TODO: paste the exact prompt you gave ChatGPT here._
+1. > Review mathematical correctness, especially RGB/YUV conversion, DCT normalization, quantization and DWT.
+2. > Identify bugs or possible runtime failures.
+3. > Generate pytest unit tests for every class and method without modifying the original implementation.
 
-**Prompt 2 (Claude Code, run inside the repo folder, with the slide of exercise 10 attached)**
+### Claude Code (1 prompt, run inside the repo folder)
 
-> do the step 10 on the folder
+> Here is exercise 10 of the seminar (slide attached). Apply it to this repository:
 >
-> _(slide 10)_ Give your repo to an AI and ask for: (a) a code review, (b) unit tests for each class and method. Deliver AI_REVIEW.md with the prompts you used and a table: suggestion → accepted / rejected → why. The tests must run (pytest). If a test fails, whose fault is it: yours or the AI's?
+> - Do a **code review** of `first_seminar.py`.
+> - Write **pytest unit tests** for each class and method, and make sure they run.
+> - Deliver `AI_REVIEW.md` with the prompts used and a table: *suggestion → accepted / rejected → why*.
+> - If a test fails, work out whose fault it is: the code's or the AI's.
+
+<sub>Original wording: "do the step 10 on the folder", with the slide of exercise 10 attached.</sub>
 
 I did not just copy the reviews. I checked each suggestion against the code and ran it on real inputs. Then I accepted it, accepted it only as documentation, or rejected it.
 
