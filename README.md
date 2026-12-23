@@ -79,3 +79,25 @@ Codec Wars table and chart: `python scripts/codec_wars.py bbb_20s.mp4`
 
 ## Credits
 `app/static/hls.light.min.js` is [hls.js](https://github.com/video-dev/hls.js) (Apache 2.0).
+## P1 deliverables
+
+### Ex 1: API running in the container
+![docs](docs/ex1_docs.png)
+
+### Ex 2: FFmpeg container
+[Output of ffmpeg -version](docs/ex2_ffmpeg_version.txt)
+
+### Ex 4: the four endpoints
+![color](docs/ex4_color.png)
+![resize](docs/ex4_resize.png)
+![chroma](docs/ex4_chroma.png)
+![jpeg](docs/ex4_jpeg.png)
+
+### Ex 5: why the containers talk this way
+TODO
+
+### Ex 6: battle
+![battle](docs/ex6_battle.png)
+
+### Ex 7: tests and coverage
+![coverage](docs/ex7_coverage.png)
