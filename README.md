@@ -100,3 +100,9 @@ Without shared folder we would have to send heavy files of MB and FFmpeg return 
 
 ### Ex 7: tests and coverage
 ![coverage](docs/ex7_coverage.png)
+
+**An AI test that was wrong:** `test_bad_video_id` in `tests/test_attacks.py`. It asks for a video with the id `*` and expects a 404, to prove that nobody can reach videos with a wildcard.
+
+- **Problem:** we removed the id check from `app/deps.py` on purpose and the test still passed. No video had been uploaded at that point, so `*` found nothing and the answer was 404 anyway. The `..` case never reached our code either: the client turns `/videos/../info` into `/info`.
+- **Fix:** the test now uploads a video first, and we replaced the `..` cases with `[0-9a-f]*`. Without the id check it fails, and with it, it passes.
+- We found it with AI help (Claude), by breaking the code on purpose to see which tests did not notice.

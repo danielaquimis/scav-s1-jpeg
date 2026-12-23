@@ -60,8 +60,10 @@ def test_playlist_cannot_read_server_files(client, video_file):
     assert answer.status_code == 400
 
 
-@pytest.mark.parametrize("bad_id", ["*", "..", "%2e%2e%2fetc", "a" * 32])
-def test_bad_video_id(client, bad_id):
+@pytest.mark.parametrize("bad_id", ["*", "[0-9a-f]*", "a" * 32])
+def test_bad_video_id(client, video_file, bad_id):
+    """There must be a stored video: without one, "*" finds nothing."""
+    client.post("/videos", files={"file": video_file.read_bytes()})
     assert client.get(f"/videos/{bad_id}/info").status_code == 404
 
 
