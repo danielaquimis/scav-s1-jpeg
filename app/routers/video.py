@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse
 
 from app import config
+from app.cleanup import make_room
 from app.deps import jobs, save_upload, video_path, videos
 from services.ffmpeg_client import FFmpegError
 
@@ -19,6 +20,7 @@ Path = Depends(video_path)
 
 def start(function, path, *args, steps=1, duration=None):
     """Queue a job on a video."""
+    make_room(busy=jobs.busy(), keep=path)
     duration = duration or videos.info(path)["duration_s"]
     return jobs.submit(function, path, *args, duration=duration, steps=steps)
 
@@ -26,6 +28,7 @@ def start(function, path, *args, steps=1, duration=None):
 @router.post("/videos", status_code=201, tags=["videos"])
 def upload(file: UploadFile = File()):
     """Upload a video. Use the returned video_id in the other endpoints."""
+    make_room(busy=jobs.busy())
     path = videos.new_path("mp4")
     save_upload(file, path, config.MAX_VIDEO_BYTES)
     try:

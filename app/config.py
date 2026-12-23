@@ -7,6 +7,8 @@ FFMPEG_URL = os.getenv("FFMPEG_URL", "http://localhost:9000")
 
 MAX_IMAGE_BYTES = int(os.getenv("MAX_IMAGE_MB", "20")) * 1024 * 1024
 MAX_VIDEO_BYTES = int(os.getenv("MAX_VIDEO_MB", "1000")) * 1024 * 1024
+# All the videos and streams together; the oldest and biggest are deleted
+MAX_STORAGE_BYTES = int(os.getenv("MAX_STORAGE_GB", "5")) * 1024 ** 3
 MAX_IMAGE_PIXELS = 50_000_000  # a tiny file can hide a gigantic image
 MAX_ACTIVE_JOBS = 10
 

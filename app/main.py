@@ -6,6 +6,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app import config
+from app.cleanup import StorageFull
 from app.jobs import TooManyJobs
 from app.routers import image, video
 from services.ffmpeg_client import FFmpegError
@@ -31,6 +32,12 @@ def ffmpeg_failed(_request, error):
 def queue_full(_request, error):
     """Too many jobs at the same time."""
     return JSONResponse({"detail": str(error)}, status_code=429)
+
+
+@app.exception_handler(StorageFull)
+def storage_full(_request, error):
+    """No space left for more videos."""
+    return JSONResponse({"detail": str(error)}, status_code=507)
 
 
 app.mount("/streams", StaticFiles(directory=config.STREAMS), name="streams")

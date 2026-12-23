@@ -54,6 +54,11 @@ class JobManager:
         self.jobs = {}
         self.lock = Lock()
 
+    def busy(self):
+        """Is there any job waiting or running?"""
+        return any(job.status in ("queued", "running")
+                   for job in list(self.jobs.values()))
+
     def submit(self, function, *args, duration=0, steps=1):
         """Queue function(*args, job=job)."""
         with self.lock:
