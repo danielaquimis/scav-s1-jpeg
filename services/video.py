@@ -68,6 +68,17 @@ class VideoProcessor:
                              for s in data["streams"]),
         }
 
+    def lasts_more_than(self, path, seconds):
+        """Look for real packets after that second.
+
+        The length written in the file can be false: a long video that says
+        "1 second" is still processed until the end.
+        """
+        packets = self.ffmpeg.probe(
+            path, "-select_streams", "v:0", "-read_intervals", f"{seconds}%",
+            "-show_entries", "packet=pts_time")["packets"]
+        return any(float(p.get("pts_time", 0)) > seconds for p in packets)
+
     def tracks(self, path):
         """Number of tracks, with the type and codec of each (ex 6)."""
         streams = self.ffmpeg.probe(path, "-show_streams")["streams"]

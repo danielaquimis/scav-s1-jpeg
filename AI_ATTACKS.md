@@ -26,6 +26,4 @@ We asked an AI (Claude) for ways to break our API and tried them against the Doc
 | `*` or `..` as video id | No, 404 | Only our own ids are accepted |
 | Too many video jobs | No, 429 | Queue limit (tested with a lower limit) |
 | Asking the FFmpeg worker to run `sh` | No, 400 | Only ffmpeg and ffprobe |
-
-## Not fixed
-- There is no limit on the length of a video, a very long one keeps one of the two workers busy.
+| Very long video that keeps FFmpeg busy | **Yes, fixed later** in issue #1 | Limit of 10 minutes, 413 |
