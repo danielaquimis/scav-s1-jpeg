@@ -78,3 +78,27 @@ We ran everything in Docker on a MacBook Air M1, with the AI guiding us step by 
 
 **What we fixed by hand:**
 - No code. We decided on the review, ran everything and wrote the ex 5 paragraph.
+
+## Session 4 (S2): Claude (Opus 5.6), 23 Dec 2026
+
+The S2 endpoints were written in session 1. Here we ran them with Big Buck Bunny.
+
+**What the agent did:** wrote `scripts/s2_results.py`, which runs exercises 2 to 9 and saves the evidence, explained the results and wrote the S2 part of the README.
+
+**What went wrong (ex 7):** the script stopped at the motion vectors. We sent the error to the AI:
+> Ex 7 motion vectors failed: timecode : 00:00:00:00 | Stream mapping: | ...
+
+The message did not say why. The AI gave us a command that tried four variants of the filter:
+
+| Filter | Exit code |
+|---|---|
+| `codecview=mv=pf+bf+bb:block=1` | 139 |
+| the same between `pad` and `crop` | 0 |
+| only vectors | 0 |
+| only blocks | 139 |
+
+With that it fixed the filter, added `test_motion_vectors_partial_macroblock` and made the API say when FFmpeg crashes.
+
+**Ex 9:** the AI asked us questions until we understood the I, P and B frames, and told us what was wrong in our draft. The paragraph is ours.
+
+**How we verified it:** 142 tests pass in Docker, and we looked at the images of ex 7 and 8 one by one.

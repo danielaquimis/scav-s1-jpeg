@@ -113,3 +113,63 @@ Without shared folder we would have to send heavy files of MB and FFmpeg return 
 - Ex 9: [AI_REVIEW.md](AI_REVIEW.md)
 - Ex 10: [AI_ATTACKS.md](AI_ATTACKS.md)
 - Prompts: [PROMPTS.md](PROMPTS.md)
+
+## S2 deliverables
+
+Source: 20 seconds of Big Buck Bunny (1080p, H.264). All the results come from `python3 scripts/s2_results.py bbb_20s.mp4`. Prompts and agent log: [PROMPTS.md](PROMPTS.md), session 4.
+
+### S2 Ex 1: context for the agent
+[AI_CONTEXT.md](AI_CONTEXT.md)
+
+In order to have more space, we just save what have changed, in this case the ear of the bunny move while the grass, trees or cloud remain unmoved or minimum changed happened, P and B represent what have changed while I is the total image in KB. So we only save what has changed, but it has a catch, if we jump to another frame we need information of last I , needs to recollect the  previous info  so it does the appropriate changes.
+### S2 Ex 2: resolution
+`POST /videos/{id}/resize?height=480`. From 1920x1080 to 854x480: [info of the result](docs/s2/ex2_resize.json)
+
+### S2 Ex 3: chroma subsampling
+`POST /videos/{id}/chroma` and `/chroma/compare`
+
+| Chroma | Raw, 20 s (MB) | H.264, CRF 23 (MB) |
+|---|---|---|
+| 4:4:4 | 2986 | 6.38 |
+| 4:2:2 | 1991 | 7.28 |
+| 4:2:0 | 1493 | 6.73 |
+
+Raw sizes are calculated (width x height x 3, 2 or 1.5 bytes x 480 frames). Without compression 4:2:0 is half of 4:4:4, but in H.264 the 4:4:4 file is the smallest. There are two reasons:
+- The original video is already 4:2:0. Converting it to 4:4:4 adds pixels but no new color detail, so they are cheap to compress.
+- x264 compresses the chroma of 4:4:4 more: it sets `chroma_qp_offset=6` by itself (0 in the other two). Same CRF does not mean same chroma quality.
+
+### S2 Ex 4: video info
+`GET /videos/{id}/info`: [example answer](docs/s2/ex4_info.json)
+
+### S2 Ex 5 and 6: the container and the track counter
+`POST /videos/{id}/container` and `GET /videos/{id}/tracks`. One MP4 with 4 tracks: H.264, AAC mono, MP3 stereo at 96 kbps and AC3.
+- [ffprobe output](docs/s2/ex5_ffprobe.txt)
+- [Answer of the track counter](docs/s2/ex6_tracks.json)
+
+### S2 Ex 7: macroblocks and motion vectors
+`POST /videos/{id}/motion-vectors`
+
+![motion vectors](docs/s2/ex7_motion_vectors.png)
+
+- **First filter the AI gave us:** `codecview=mv=pf+bf+bb:block=1`
+- **What was wrong:** it worked with the AI's test videos and crashed with Big Buck Bunny in Docker (exit code 139, segmentation fault). We tried four variants: it only crashed when drawing the grid. 1080 is not a multiple of 16, so the last row of macroblocks ends 8 pixels below the image, and the filter most likely draws outside its memory.
+- **Fix:** add the missing lines with `pad`, draw, and cut them with `crop`.
+
+### S2 Ex 8: YUV histogram
+`POST /videos/{id}/histogram`. From top to bottom: Y, U, V.
+
+![histogram](docs/s2/ex8_histogram.png)
+
+### S2 Ex 9: GOP explorer
+`GET /videos/{id}/gop` and `POST /videos/{id}/gop/encode?g=12&bf=2`. [Full JSON](docs/s2/ex9_gop.json)
+
+| g | bf | Size (MB) | I | P | B | First frames |
+|---|---|---|---|---|---|---|
+| 12 | 2 | 11.25 | 40 x 152.4 KB | 160 x 21.8 KB | 280 x 5.9 KB | `IBBPBBPBBPBPIBBP` |
+| 250 | 0 | 7.72 | 2 x 121.8 KB | 478 x 15.6 KB | - | `IPPPPPPPPPPPPPPP` |
+| 1 | 0 | 33.29 | 480 x 69.4 KB | - | - | `IIIIIIIIIIIIIIII` |
+
+PENDING: our paragraph
+
+### S2 Ex 10: prompt battle
+PENDING

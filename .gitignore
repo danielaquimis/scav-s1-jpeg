@@ -233,3 +233,5 @@ results/
 *.mkv
 *.m4s
 *.ts
+
+.DS_Store
