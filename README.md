@@ -122,7 +122,18 @@ Source: 20 seconds of Big Buck Bunny (1080p, H.264). All the results come from `
 ### S2 Ex 1: context for the agent
 [AI_CONTEXT.md](AI_CONTEXT.md)
 
-PENDING: before/after comparison
+The agent that worked on our repo all the time with this file is Claude (see [PROMPTS.md](PROMPTS.md)). For the before/after comparison we used Gemini, in two new chats: the same task (the thumbnail endpoint of ex 10) with and without `AI_CONTEXT.md`.
+
+| | Without context | With context |
+|---|---|---|
+| Where it saves the temporary image | `tempfile`: the private `/tmp` of the API | `new_path()`: the shared `/data` volume |
+| FFmpeg in another container, separate `/tmp` | 2 of 7 tests fail (502) | 7 of 7 |
+| Our current configuration | 7 of 7, by luck | 7 of 7 |
+| End of the video | Error 500 | Error 500 |
+
+**What changes:** without the file, Gemini did not know that FFmpeg runs in another container, so it saved the image in a folder that FFmpeg cannot see. It only works now because in P1 ex 9 we set `TMPDIR=/data`. With the file it used `new_path()`, as our rules say. The context did not fix everything: both versions fail at the last moment of the video.
+
+The separate `/tmp` was tested by the AI agent, with FFmpeg isolated from the API.
 
 ### S2 Ex 2: resolution
 `POST /videos/{id}/resize?height=480`. From 1920x1080 to 854x480: [info of the result](docs/s2/ex2_resize.json)

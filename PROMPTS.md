@@ -115,3 +115,5 @@ With that it fixed the filter, added `test_motion_vectors_partial_macroblock` an
 > Follow the rules in AI_CONTEXT.md. Give me only the new code: the method for VideoProcessor in services/video.py, the route for app/routers/video.py, and any new import.
 
 The prompt, the tests and the table were written by the AI agent of session 4 (also Claude), which ran both codes. The verdict is ours.
+
+**Ex 1:** the same prompt of ex 10 in a new Gemini chat, without `AI_CONTEXT.md` and without the sentence that mentions it.
