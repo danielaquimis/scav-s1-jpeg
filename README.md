@@ -304,8 +304,7 @@ TODO: 3-minute video
 
 
 
-
-Plus one page, written by you, without AI: across the 4 practices, what would you use AI for in a real job, and what not?
+across the 4 practices, what would you use AI for in a real job, and what not?
 All the 4 practices. Eventhough it failed in these: 
 * Motion vectors: it worked with its own test videos and crashed with the real one. 
 * A useless test: it passed even with the protection removed.
@@ -313,6 +312,6 @@ All the 4 practices. Eventhough it failed in these:
 * Gemini without context: it saved a file where FFmpeg might not see it.
 * The refactor: two methods got simpler, but the file ended up slightly longer.
 
-They are relatively small fixes that the human eye can catch and easily fixed. Compared with the amount of time it saved doing code or explaining it, it deserves more room in the area. Still demonstrates humans are needed in order to fix and understand this errors. This is not a unique behavior, it happens also in other tech industries where engineers are becoming testers or do the papers of agents. Providing context was the lesson we took for this practices, where Gemini failed compared to Claude where it had the clear explanations and also the material from class.
+They are relatively small fixes that the human eye can catch and easily fixed or apply revisions by other AI. Compared with the amount of time it saved doing code or explaining it, it deserves more room in the area. Still demonstrates humans are needed in order to fix and understand this errors. This is not a unique behavior, it happens also in other tech industries where engineers are becoming testers or do the papers of agents. Providing context was the lesson we took for this practices, where Gemini failed compared to Claude where it had the clear explanations and also the material from class.
 
 
