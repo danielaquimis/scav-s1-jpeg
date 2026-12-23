@@ -102,3 +102,16 @@ With that it fixed the filter, added `test_motion_vectors_partial_macroblock` an
 **Ex 9:** the AI asked us questions until we understood the I, P and B frames, and told us what was wrong in our draft. The paragraph is ours.
 
 **How we verified it:** 142 tests pass in Docker, and we looked at the images of ex 7 and 8 one by one.
+
+**Ex 10:** prompt for Gemini and Claude (the comparison is in the README):
+> Add an endpoint to this FastAPI project: GET /videos/{video_id}/thumbnail?t=SECONDS
+>
+> - It returns one frame of the video as a JPEG image, with the same size as the video.
+> - t is optional and its default is 0.
+> - If t is negative, or it is after the end of the video, it returns 422.
+> - If the video does not exist, it returns 404.
+> - It must not leave any file in /data.
+>
+> Follow the rules in AI_CONTEXT.md. Give me only the new code: the method for VideoProcessor in services/video.py, the route for app/routers/video.py, and any new import.
+
+The prompt, the tests and the table were written by the AI agent of session 4 (also Claude), which ran both codes. The verdict is ours.

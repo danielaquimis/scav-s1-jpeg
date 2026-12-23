@@ -2,6 +2,8 @@
 from fractions import Fraction
 from uuid import uuid4
 
+from services.ffmpeg_client import FFmpegError
+
 CHROMA_VIDEO = {"4:4:4": "yuv444p", "4:2:2": "yuv422p", "4:2:0": "yuv420p"}
 X264 = ["-c:v", "libx264", "-preset", "veryfast", "-crf", 23]
 
@@ -73,6 +75,32 @@ class VideoProcessor:
                                  "avg_size": round(sum(sizes) / len(sizes))}
         return {"sequence": "".join(f["type"] for f in frames),
                 "summary": summary, "frames": frames}
+
+    def thumbnail(self, path, t=0):
+        """The frame at second t, as the bytes of a JPEG."""
+        duration = self.info(path)["duration_s"]
+        if not 0 <= t <= duration:
+            raise ValueError(f"t must be between 0 and {duration}")
+        out = self.new_path("jpg")
+        # Fixed notation: FFmpeg doesn't read exponents such as 1e-05
+        seek = ["-ss", f"{t:.6f}", "-i", path, "-map", "0:v:0"]
+        jpeg = ["-pix_fmt", "yuvj420p", "-q:v", 2, "-update", 1, out]
+        try:
+            try:
+                self.ffmpeg.run([*seek, "-frames:v", 1, *jpeg])
+            except FFmpegError:
+                # Some FFmpeg versions fail when no frame starts after t,
+                # others just write nothing. Both cases continue below.
+                pass
+            if not out.exists():
+                # t is inside the last frame: decode from the previous
+                # keyframe to the end, so the last frame is the one kept.
+                # Passthrough: FFmpeg would drop frames from before t
+                self.ffmpeg.run(["-noaccurate_seek", *seek,
+                                 "-fps_mode", "passthrough", *jpeg])
+            return out.read_bytes()
+        finally:
+            out.unlink(missing_ok=True)
 
     # ---------- writing (ex 2, 3, 5, 7, 8, 9) ----------
     def resize(self, path, width, height, job=None):

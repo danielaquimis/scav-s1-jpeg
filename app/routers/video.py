@@ -6,7 +6,7 @@ GET /jobs/{job_id} until its status is "done".
 from typing import Literal
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 
 from app import config
 from app.cleanup import make_room
@@ -144,3 +144,15 @@ def ladder(path=Path):
 def stream(path=Path):
     """Ex 5: encoding ladder packaged as HLS."""
     return start(videos.package, path, steps=len(videos.rungs_for(path)) + 1)
+
+
+@router.get("/videos/{video_id}/thumbnail", tags=["videos"],
+            response_class=Response)
+def thumbnail(path=Path, t: float = Query(0, ge=0, allow_inf_nan=False)):
+    """One frame of the video, at second t, as a JPEG."""
+    try:
+        image = videos.thumbnail(path, t)
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+    # Bytes, not FileResponse: the file is already deleted
+    return Response(image, media_type="image/jpeg")

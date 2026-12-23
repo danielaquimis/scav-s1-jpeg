@@ -61,6 +61,7 @@ ID=paste_the_video_id
 | GET | `/videos/$ID/tracks` | tracks with type and codec |
 | GET | `/videos/$ID/gop` | I/P/B sequence and frame sizes |
 | GET | `/videos/$ID/file` | download |
+| GET | `/videos/$ID/thumbnail?t=5` | one frame as JPEG |
 | POST | `/videos/$ID/resize?height=480` | resolution |
 | POST | `/videos/$ID/chroma?mode=4:2:2` | chroma subsampling |
 | POST | `/videos/$ID/chroma/compare` | size of 4:4:4, 4:2:2, 4:2:0 |
@@ -170,6 +171,23 @@ Raw sizes are calculated (width x height x 3, 2 or 1.5 bytes x 480 frames). With
 | 250 | 0 | 7.72 | 2 x 121.8 KB | 478 x 15.6 KB | - | `IPPPPPPPPPPPPPPP` |
 | 1 | 0 | 33.29 | 480 x 69.4 KB | - | - | `IIIIIIIIIIIIIIII` |
 
-In order to have more space, we just save what have changed, in this case the ear of the bunny move while the grass, trees or cloud remain unmoved or minimum changed happened, P and B represent what have changed while I is the total image. So we only save what has changed, but it has a catch, if we jump to another frame we need information of previous  I , needs to recollect the info of frame so it does the appropriate changes. Where g=1 weights 33 MB while g=250 weights 7.7 MB. 
+In order to have more space, we just save what have changed, in this case the ear of the bunny move while the grass, trees or cloud remain unmoved or minimum changed happened, P and B represent what have changed while I is the total image. So we only save what has changed, but it has a catch, if we jump to another frame we need information of previous  I , needs to recollect the info of frame so it does the appropriate changes. Where g=1 weights 33 MB while g=250 weights 7.7 MB.
+
 ### S2 Ex 10: prompt battle
-PENDING
+Gemini against Claude, both in a new chat, with the same prompt and the same files (`AI_CONTEXT.md`, `app/routers/video.py`, `services/video.py`). The task: `GET /videos/{id}/thumbnail?t=SECONDS`, which returns one frame as a JPEG. We used the first answer of each one without changes.
+
+| | Gemini | Claude |
+|---|---|---|
+| Does it work? | Yes | Yes |
+| The same 7 tests, written before | 7 of 7 | 7 of 7 |
+| Hard cases, added after seeing the codes | 4 of 7 fail | 0 of 7 fail |
+| Lines of code | 18 | 37 |
+| PEP8 | 1 line too long | OK |
+| Fixed by hand | Nothing | Nothing |
+
+- **Hard cases:** t = 2.95, 2.97, 2.99, 3.0 (in a 3 second video), 0.00001, nan and inf. Gemini gives an error 500 or 502 with 2.97, 2.99, 3.0 and 0.00001: no frame starts so close to the end, FFmpeg writes nothing and the code did not expect it.
+- **Not completely fair:** Claude ran and tested its code before answering. As far as we could see, Gemini did not.
+
+**Our verdict:** we keep Claude's. Its results are more reliable. It has many more lines, but they are there to cover the hard cases. Gemini's code is simpler but less reliable.
+
+The endpoint is in the project, with its tests in `tests/test_thumbnail.py`.
