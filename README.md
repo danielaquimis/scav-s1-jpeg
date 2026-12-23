@@ -202,3 +202,66 @@ Gemini against Claude, both in a new chat, with the same prompt and the same fil
 **Our verdict:** we keep Claude's. Its results are more reliable. It has many more lines, but they are there to cover the hard cases. Gemini's code is simpler but less reliable.
 
 The endpoint is in the project, with its tests in `tests/test_thumbnail.py`.
+
+## P2 deliverables
+
+### Ex 1: context for the agent
+We added rules about refactoring to [AI_CONTEXT.md](AI_CONTEXT.md) and gave the agent the task of ex 8. Log: [PROMPTS.md](PROMPTS.md), session 5.
+
+### Ex 2: conversion to VP8, VP9, H.265 and AV1
+`POST /videos/{id}/convert?codec=av1&kbps=2000`. We did not have to fix any code by hand.
+
+### Ex 3: Codec Wars
+`python3 scripts/codec_wars.py bbb_20s.mp4`
+
+TODO: table and chart (docs/codec_wars.md, docs/codec_wars.png)
+
+TODO: our analysis, written without AI: when is AV1 worth it?
+
+### Ex 4: encoding ladder
+`POST /videos/{id}/ladder`
+
+| Rung | Video kbps | Audio kbps | Bits per pixel (24 fps) |
+|---|---|---|---|
+| 1920x1080 | 4500 | 128 | 0.090 |
+| 1280x720 | 2500 | 128 | 0.113 |
+| 854x480 | 1200 | 96 | 0.122 |
+| 640x360 | 700 | 64 | 0.127 |
+
+- Smaller pictures get more bits per pixel: they have more detail in each pixel and fewer similar neighbours, so they are harder to compress.
+- Each step is about 1.7 to 2.1 times the next one, so changing rung is a real change of bandwidth without big gaps.
+- `maxrate` is 1.1 times the target and `bufsize` 2 times, so there are no large peaks that stall the player.
+- A key frame every 2 s at the same instant in all rungs, so the player can switch between them.
+- We never upscale: rungs above the source are skipped.
+- These are fixed values for H.264. We did not tune them for each video.
+
+### Ex 5 and 6: HLS stream and demo
+`POST /videos/{id}/stream`, then play it in http://localhost:8000
+
+TODO: screen recording while changing the quality
+
+### Ex 7: issue, agent pull request, review by a second AI
+TODO: links to the issue, the pull request and the review, and our decision
+
+### Ex 8: refactor
+Task: make the two most complex methods of `services/video.py` simpler and remove the repeated H.264 options, without changing what they do.
+
+| | Before | After |
+|---|---|---|
+| `VideoProcessor.gop` complexity | B (8) | A (4) |
+| `VideoProcessor.info` complexity | B (7) | A (5) |
+| Average complexity | 2.31 | 2.29 |
+| Maintainability index of `video.py` | 52.5 | 51.7 |
+| Lines of Python (cloc) | 1938 | 1943 |
+| Tests | 151 passed, 1 skipped | 151 passed, 1 skipped |
+| Coverage | 79% | 79% |
+
+The two methods are simpler, but the file is a bit longer and its maintainability index is slightly lower. Full output: [before](docs/p2/ex8_before.txt), [after](docs/p2/ex8_after.txt), [diff stat](docs/p2/ex8_diffstat.txt). Measured by the agent outside Docker.
+
+### Ex 9: evaluation of the AI
+[AI_EVALUATION.md](AI_EVALUATION.md)
+
+### Ex 10: video and reflection
+TODO: 3-minute video
+
+TODO: one page written by us, without AI

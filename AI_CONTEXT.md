@@ -12,6 +12,7 @@ FastAPI service for image and video processing. Python only (the GUI is plain HT
 - `services/s1/` is our S1 code, handwritten without AI. Never rewrite it: call it.
 
 ## Rules
+- H.264 output uses the `H264` constant of `services/video.py` (`X264` only when the pixel format is different).
 - Never call `subprocess` in `app/` or `services/` (only `services/s1/ffmpeg_tools.py` does, to work without Docker). The `api` container has no FFmpeg.
 - FFmpeg arguments are lists, never one string.
 - Never use a file name sent by the client. Use `new_path()` / `new_tmp()`.
@@ -24,3 +25,8 @@ FastAPI service for image and video processing. Python only (the GUI is plain HT
 `docker compose run --rm api pytest --cov=app --cov=services`
 A new endpoint needs a test that checks the output with ffprobe, not only the status code.
 Don't change a test to make it pass without saying so.
+
+## Refactoring
+- Behaviour must not change: same endpoints, same FFmpeg arguments, same JSON.
+- Don't touch `services/s1/`.
+- Run the tests and `radon cc -s` before and after, and report both, also if a number gets worse.

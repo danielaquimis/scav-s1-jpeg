@@ -117,3 +117,12 @@ With that it fixed the filter, added `test_motion_vectors_partial_macroblock` an
 The prompt, the tests and the table were written by the AI agent of session 4 (also Claude), which ran both codes. The verdict is ours.
 
 **Ex 1:** the same prompt of ex 10 in a new Gemini chat, without `AI_CONTEXT.md` and without the sentence that mentions it.
+
+## Session 5 (P2): Claude (Sonnet 5.6)
+
+**Prompt** (with a link to our earlier chat):
+> doP2
+
+**What the agent did:** added refactoring rules to `AI_CONTEXT.md`, refactored `services/video.py` (ex 8), measured before and after, and drafted the README P2 section (with the ex 4 justification) and `AI_EVALUATION.md`. It left the texts that must be ours as TODO.
+
+**How it was verified:** 151 tests pass and 1 is skipped, before and after, outside Docker. It did not run Codec Wars with Big Buck Bunny.

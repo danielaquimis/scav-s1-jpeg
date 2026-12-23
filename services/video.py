@@ -6,6 +6,26 @@ from services.ffmpeg_client import FFmpegError
 
 CHROMA_VIDEO = {"4:4:4": "yuv444p", "4:2:2": "yuv422p", "4:2:0": "yuv420p"}
 X264 = ["-c:v", "libx264", "-preset", "veryfast", "-crf", 23]
+# 4:2:0 is what every player can decode
+H264 = [*X264, "-pix_fmt", "yuv420p"]
+
+
+def frame_rate(rate):
+    """"30000/1001" -> 29.97. None if the container stores "0/0"."""
+    num, den = map(int, rate.split("/"))
+    fps = float(Fraction(num, den)) if den else 0
+    return round(fps, 3) if fps else None
+
+
+def summarise(frames):
+    """Count and average size of the I, P and B frames."""
+    summary = {}
+    for kind in "IPB":
+        sizes = [f["size"] for f in frames if f["type"] == kind]
+        if sizes:
+            summary[kind] = {"count": len(sizes),
+                             "avg_size": round(sum(sizes) / len(sizes))}
+    return summary
 
 
 class VideoProcessor:
@@ -33,9 +53,6 @@ class VideoProcessor:
                       if s["codec_type"] == "video"), None)
         if video is None:
             raise ValueError("The file has no video stream")
-        # Some containers don't store a frame rate: "0/0"
-        num, den = video["avg_frame_rate"].split("/")
-        fps = float(Fraction(int(num), int(den))) if int(den) else None
         return {
             "container": data["format"]["format_name"],
             "duration_s": float(data["format"].get("duration", 0)),
@@ -45,7 +62,7 @@ class VideoProcessor:
             "profile": video.get("profile"),
             "level": video.get("level"),
             "width": video["width"], "height": video["height"],
-            "fps": round(fps, 3) if fps else None,
+            "fps": frame_rate(video["avg_frame_rate"]),
             "pix_fmt": video.get("pix_fmt"),
             "has_audio": any(s["codec_type"] == "audio"
                              for s in data["streams"]),
@@ -67,14 +84,8 @@ class VideoProcessor:
             "-show_entries", "frame=pict_type,pkt_size")["frames"]
         frames = [{"type": f["pict_type"], "size": int(f["pkt_size"])}
                   for f in frames if "pict_type" in f]
-        summary = {}
-        for kind in "IPB":
-            sizes = [f["size"] for f in frames if f["type"] == kind]
-            if sizes:
-                summary[kind] = {"count": len(sizes),
-                                 "avg_size": round(sum(sizes) / len(sizes))}
         return {"sequence": "".join(f["type"] for f in frames),
-                "summary": summary, "frames": frames}
+                "summary": summarise(frames), "frames": frames}
 
     def thumbnail(self, path, t=0):
         """The frame at second t, as the bytes of a JPEG."""
@@ -106,8 +117,8 @@ class VideoProcessor:
     def resize(self, path, width, height, job=None):
         """Change the resolution (ex 2). -2 = automatic and even."""
         out = self.new_path()
-        self.ffmpeg.run(["-i", path, "-vf", f"scale={width}:{height}", *X264,
-                         "-pix_fmt", "yuv420p", "-c:a", "aac", out], job)
+        self.ffmpeg.run(["-i", path, "-vf", f"scale={width}:{height}",
+                         *H264, "-c:a", "aac", out], job)
         return self.describe(out)
 
     def chroma(self, path, mode, job=None):
@@ -131,7 +142,7 @@ class VideoProcessor:
             "-ss", start, "-t", seconds, "-i", path,
             # One video and the same audio three times
             "-map", "0:v:0", "-map", "0:a:0", "-map", "0:a:0",
-            "-map", "0:a:0", *X264, "-pix_fmt", "yuv420p",
+            "-map", "0:a:0", *H264,
             "-c:a:0", "aac", "-ac:a:0", 1, "-b:a:0", "128k",
             "-c:a:1", "libmp3lame", "-ac:a:1", 2, "-b:a:1", "96k",
             "-c:a:2", "ac3", "-b:a:2", "192k",
@@ -147,7 +158,7 @@ class VideoProcessor:
         source, info = path, self.info(path)
         if info["codec"] != "h264":
             source = self.new_path()
-            self.ffmpeg.run(["-i", path, *X264, "-pix_fmt", "yuv420p",
+            self.ffmpeg.run(["-i", path, *H264,
                              "-an", source])
         out = self.new_path()
         # H.264 works with whole 16x16 macroblocks: 1080 lines are coded as
@@ -161,7 +172,7 @@ class VideoProcessor:
             # Decoder options: they must go BEFORE -i
             "-flags2", "+export_mvs", "-export_side_data", "+venc_params",
             "-i", source, "-vf", graph,
-            *X264, "-pix_fmt", "yuv420p", "-c:a", "aac", out], job)
+            *H264, "-c:a", "aac", out], job)
         if source != path:
             source.unlink()
         return self.describe(out)
@@ -173,15 +184,15 @@ class VideoProcessor:
         graph = (f"[0:v]scale=-2:{height},format=yuv444p,split[a][b];"
                  f"[b]histogram=display_mode=stack,scale=-2:{height},"
                  f"format=yuv444p[h];[a][h]hstack")
-        self.ffmpeg.run(["-i", path, "-filter_complex", graph, *X264,
-                         "-pix_fmt", "yuv420p", "-an", out], job)
+        self.ffmpeg.run(["-i", path, "-filter_complex", graph, *H264,
+                         "-an", out], job)
         return self.describe(out)
 
     def encode_gop(self, path, gop, b_frames, job=None):
         """Encode with a given -g and -bf and analyse the result (ex 9)."""
         out = self.new_path()
         self.ffmpeg.run([
-            "-i", path, *X264, "-pix_fmt", "yuv420p", "-g", gop,
+            "-i", path, *H264, "-g", gop,
             "-bf", b_frames,
             # Fixed pattern: no extra I frames at scene cuts, no adaptive B
             "-sc_threshold", 0, "-b_strategy", 0, "-an", out], job)
