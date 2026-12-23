@@ -79,7 +79,7 @@ We ran everything in Docker on a MacBook Air M1, with the AI guiding us step by 
 **What we fixed by hand:**
 - No code. We decided on the review, ran everything and wrote the ex 5 paragraph.
 
-## Session 4 (S2): Claude (Opus 5.6), 23 Dec 2026
+## Session 4 (S2): Claude (Opus 5.6)
 
 The S2 endpoints were written in session 1. Here we ran them with Big Buck Bunny.
 
