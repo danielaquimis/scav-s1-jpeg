@@ -1,9 +1,9 @@
 # Prompts and agent log
 
-## Session 1: Claude (Opus 5.6), 23 Dec 2026
+## Session 1: Claude (Opus 5.6), 22 Dec 2026
 
 **Prompt** (with the PDFs of P1, S2 and P2 attached):
-> I have to do these [...] they are ordered from 02-03-04 pls help me
+> With the following pdf's explain to me P1 and then S2 and P2, I can send you my github link of S1 since we need it for P1.
 
 **What the agent did:** wrote the API, the FFmpeg worker, Dockerfiles, compose, services, tests, GUI, scripts, CI and docs in this repo. It did not write our S1 code or the texts that must be ours.
 
