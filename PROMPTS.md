@@ -128,3 +128,12 @@ The prompt, the tests and the table were written by the AI agent of session 4 (a
 **How it was verified:** 151 tests pass and 1 is skipped, before and after, outside Docker. It did not run Codec Wars with Big Buck Bunny.
 
 Later in session 5 the agent ran Codec Wars with Big Buck Bunny on its own 2-core cloud machine (`docs/codec_wars.md`, `docs/codec_wars.png`) and made the ex 5 recording (`docs/p2/ex5_player.gif`).
+
+## Session 6 (P2 ex 7): Claude (Opus 5.6), 23 Dec 2026
+
+**Input:** the text of [issue #1](https://github.com/danielaquimis/scav-s1-jpeg/issues/1), written by us. The idea of the feature was the agent's: it was in the "Not fixed" list of `AI_ATTACKS.md`.
+
+**What the agent did:** wrote the code and the tests, checked the two findings of CodeRabbit with FFmpeg, and fixed both.
+
+**Our decision** (the text in the README is a translation):
+> Si pero con doble revision es necesaria, seguramente me hubiera fiado por eso es importante revisarlo o hacer mandar otra revision.

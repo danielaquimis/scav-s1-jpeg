@@ -11,5 +11,6 @@ Real cases from this project. Details in [PROMPTS.md](PROMPTS.md).
 | Fix of that test | The first fix made 17 other tests fail | Running the whole suite | Corrected |
 | Thumbnail without context (Gemini) | Saved the image in a folder FFmpeg cannot see in a stricter setup | Comparing with and without `AI_CONTEXT.md` | Not used |
 | Thumbnail at the end of the video (Gemini) | Error 500 or 502 | Hard cases written after reading the code | We kept Claude's version |
+| Limit of the video length (PR #2) | Trusted the length written in the file, so a long video that says "1 second" was accepted | Review by a second AI, then checked with a real file | Fixed, test added |
 
 What these cases have in common: the first tests passed or did not look at the problem. The errors appeared with real data, a different setup or unusual values.

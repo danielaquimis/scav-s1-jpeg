@@ -268,7 +268,16 @@ The player switching between 360p, 480p, 720p and 1080p with Big Buck Bunny. Thi
 ![player changing quality](docs/p2/ex5_player.gif)
 
 ### Ex 7: issue, agent pull request, review by a second AI
-TODO: links to the issue, the pull request and the review, and our decision
+- **Issue**, written by us: [#1 Limit the length of uploaded videos](https://github.com/danielaquimis/scav-s1-jpeg/issues/1)
+- **Pull request**, code by an AI agent (Claude): [#2](https://github.com/danielaquimis/scav-s1-jpeg/pull/2). The agent had no write access to GitHub, so we pushed its branch and opened the pull request.
+- **Review**, by a second AI (CodeRabbit), in the same pull request. We had to ask for it with `@coderabbitai review`: it is not automatic in repositories with fewer than 10 stars.
+
+| What CodeRabbit found | Was it true? | Fix |
+|---|---|---|
+| The new tests left two small videos in the shared volume | Yes, minor | They are deleted |
+| A video could say a false length and skip the limit. CodeRabbit could not check it | Yes. The agent made a video of 605 seconds that says "1 second": it was accepted and FFmpeg processed all of it | The API also looks for real packets after minute 10. Test: `test_false_length` |
+
+**Our decision: merge, but only after the review and its fixes.** We would probably have trusted the first version, because it did what the issue asked and its tests passed. That is why it is important to review the code or to ask for another review.
 
 ### Ex 8: refactor
 Task: make the two most complex methods of `services/video.py` simpler and remove the repeated H.264 options, without changing what they do.
