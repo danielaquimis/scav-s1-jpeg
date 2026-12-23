@@ -94,8 +94,7 @@ Codec Wars table and chart: `python scripts/codec_wars.py bbb_20s.mp4`
 ![jpeg](docs/ex4_jpeg.png)
 
 ### Ex 5: why the containers talk this way
-TODO
-
+Without shared folder we would have to send heavy files of MB and FFmpeg return it with other result. It is easier and compact to share a folder where two devices can reach, API is only in charge to receive the request from the user and send FFmpeg what to do. FFmpeg does it and HTTP communicates if it went well or failed. If two containers where in different computers and different locations then both containers cannot see the same folder, else they would have to run on a same computer, unless there's a network storage.
 ### Ex 6: battle
 ![battle](docs/ex6_battle.png)
 
