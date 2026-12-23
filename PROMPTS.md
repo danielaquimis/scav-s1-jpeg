@@ -1,6 +1,6 @@
 # Prompts and agent log
 
-## Session 1: Claude (Opus 5.6), 22 Dec 2026
+## Session 1: Claude (Opus 5.6)
 
 **Prompt** (with the PDFs of P1, S2 and P2 attached):
 > With the following pdf's explain to me P1 and then S2 and P2, I can send you my github link of S1 since we need it for P1.
