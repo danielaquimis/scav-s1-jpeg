@@ -298,14 +298,14 @@ The two methods are simpler, but the file is a bit longer and its maintainabilit
 [AI_EVALUATION.md](AI_EVALUATION.md)
 
 ### Ex 10: video and reflection
-TODO: 3-minute video
+[Watch our video](https://youtu.be/bnwow-y4PY8)
 
 
 
 
 
 across the 4 practices, what would you use AI for in a real job, and what not?
-All the 4 practices. Eventhough it failed in these: 
+All the 4 practices. Eventhough it failed in these (list made by the AI agent):
 * Motion vectors: it worked with its own test videos and crashed with the real one. 
 * A useless test: it passed even with the protection removed.
 * Fixing that test: its first fix broke 17 others.
