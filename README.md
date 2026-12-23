@@ -106,3 +106,10 @@ Without shared folder we would have to send heavy files of MB and FFmpeg return 
 - **Problem:** we removed the id check from `app/deps.py` on purpose and the test still passed. No video had been uploaded at that point, so `*` found nothing and the answer was 404 anyway. The `..` case never reached our code either: the client turns `/videos/../info` into `/info`.
 - **Fix:** the test now uploads a video first, and we replaced the `..` cases with `[0-9a-f]*`. Without the id check it fails, and with it, it passes.
 - We found it with AI help (Claude), by breaking the code on purpose to see which tests did not notice.
+
+### Ex 3, 8, 9 and 10
+- Ex 3: our S1 code is in `services/s1/` and its tests in `tests/test_s1.py`. They are part of the run above.
+- Ex 8: this README, with the architecture diagram
+- Ex 9: [AI_REVIEW.md](AI_REVIEW.md)
+- Ex 10: [AI_ATTACKS.md](AI_ATTACKS.md)
+- Prompts: [PROMPTS.md](PROMPTS.md)
