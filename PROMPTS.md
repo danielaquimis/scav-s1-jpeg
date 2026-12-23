@@ -1,4 +1,5 @@
 # Prompts and agent log
++We ran everything in Docker on a MacBook Air M1, with the AI guiding us step by step. We wrote mostly in Spanish. We sent it screenshots and terminal output, and these are the prompts that decided something.
 
 ## Session 1: Claude (Opus 5.6), 22 Dec 2026
 
@@ -46,4 +47,53 @@
 - TODO
 
 ## Session 3
-- TODO: keep adding every prompt here
+-- TODO: keep adding every prompt here
++## Session 3: Claude (Opus 5.6), same day, on our own computer
++**Ex 5.** The AI asked us questions and corrected our mistakes (we thought that the shared folder was in the cloud and that the API converted the files). The paragraph is ours.
++
++**Ex 9.** The AI explained each suggestion, we decided, and it worded the reasons for the table:
++> no, si cualquiera usarla ponerle un login no tiene sentido
++
++> No, es essential para indicar si esta running los test
++
++> si, quitar peso es importante, si eso borraría primero los que pesan mas y son mas antiguos
++
++> lo rechazaría por los problemas que pueda dar al ser mas pequeña
++
++> lo aceptaría, por la seguridad del código
++
++> no, es mejor hacerlo dinamico , se acepta las versiones exactas pero seria doble trabajo
++
++- We first rejected pinning the versions with a wrong reason (we thought Docker would install the newest one anyway). We changed our mind when we understood it.
++
++**Ex 10.** Deleting first the videos that are big and old was our idea. The AI wrote the code (`app/cleanup.py`) and its tests.
++
++**Ex 7.** The AI broke the code on purpose to find tests that did not notice. Its first fix of `test_bad_video_id` was wrong too: it made 17 other tests fail, because the disk test deleted the video they shared. It corrected it before giving it to us.
++
++**How we verified it:**
++- Tests in Docker after every change: 137, then 142, and 141 at the end (one useless case removed).
++- We repeated the ex 7 experiment ourselves: 2 tests fail without the id check and all pass with it.
++- 100 requests at once: 100 answers with code 200.
++- The endpoints by hand in `/docs` (screenshots in the README).
++
++**What we fixed by hand:**
++- No code. We decided on the review, ran everything and wrote the ex 5 paragraph.
+diff --git a/README.md b/README.md
+index 7e1854e..90e2124 100644
+--- a/README.md
++++ b/README.md
+@@ -105,4 +105,11 @@ Without shared folder we would have to send heavy files of MB and FFmpeg return
+ 
+ - **Problem:** we removed the id check from `app/deps.py` on purpose and the test still passed. No video had been uploaded at that point, so `*` found nothing and the answer was 404 anyway. The `..` case never reached our code either: the client turns `/videos/../info` into `/info`.
+ - **Fix:** the test now uploads a video first, and we replaced the `..` cases with `[0-9a-f]*`. Without the id check it fails, and with it, it passes.
+-- We found it with AI help (Claude), by breaking the code on purpose to see which tests did not notice.
+\ No newline at end of file
++- We found it with AI help (Claude), by breaking the code on purpose to see which tests did not notice.
++
++### Ex 3, 8, 9 and 10
++- Ex 3: our S1 code is in `services/s1/` and its tests in `tests/test_s1.py`. They are part of the run above.
++- Ex 8: this README, with the architecture diagram
++- Ex 9: [AI_REVIEW.md](AI_REVIEW.md)
++- Ex 10: [AI_ATTACKS.md](AI_ATTACKS.md)
++- Prompts: [PROMPTS.md](PROMPTS.md)
+
