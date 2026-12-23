@@ -1,238 +1,23 @@
-# first_seminar.py
-# Seminar 1 - JPEG and JPEG2000
+# Seminar 1 - JPEG and JPEG2000: the exercises
 #
-# How to run:
-#   python first_seminar.py              -> runs every exercise (2 to 9)
-#   python first_seminar.py 5            -> runs only exercise 5
-#   python first_seminar.py rgb 255 0 0  -> round trip of one RGB colour
+# How to run (from the root of the repo, with ffmpeg installed):
+#   python -m services.s1.exercises              -> every exercise (2 to 9)
+#   python -m services.s1.exercises 5            -> only exercise 5
+#   python -m services.s1.exercises rgb 255 0 0  -> round trip of one colour
 #
-# Needs: numpy, scipy, pywavelets, pillow and ffmpeg installed.
 # If there is no input.png in the folder it uses the "coffee" picture from scikit-image.
 
 import os
 import sys
-import subprocess
 import numpy as np
 from PIL import Image
-from scipy.fft import dctn, idctn
-import pywt
+
+from services.s1 import (DCT, DWT, ColorTranslator, compare, mini_jpeg, psnr,
+                         run_ffmpeg)
+from services.s1.ffmpeg_tools import call_ffmpeg
 
 IMG = "input.png"
 OUT = "results"
-
-
-def run_ffmpeg(args):
-    # small helper so I don't have to write the same thing every time
-    cmd = ["ffmpeg", "-y", "-loglevel", "error"] + args
-    subprocess.run(cmd, check=True)
-
-
-def compare(img1, img2, gray=False):
-    # returns (psnr, ssim) between two images using the ffmpeg filters
-    fmt = "gray" if gray else "rgb24"
-    result = []
-    for f in ["psnr", "ssim"]:
-        p = subprocess.run(["ffmpeg", "-i", img1, "-i", img2, "-lavfi",
-                            f"[0]format={fmt}[a];[1]format={fmt}[b];[a][b]{f}",
-                            "-f", "null", "-"], capture_output=True, text=True)
-        lines = [l for l in p.stderr.splitlines() if f.upper() in l]
-        if p.returncode != 0 or not lines:
-            raise RuntimeError(f"ffmpeg {f} failed on {img1} / {img2}:\n{p.stderr}")
-        line = lines[-1]
-        if f == "psnr":
-            result.append(float(line.split("average:")[1].split()[0]))
-        else:
-            result.append(float(line.split("All:")[1].split()[0]))
-    return result[0], result[1]
-
-
-def psnr(a, b):
-    mse = np.mean((a.astype(float) - b.astype(float)) ** 2)
-    if mse == 0:
-        return float("inf")
-    return 10 * np.log10(255 ** 2 / mse)
-
-
-# ---------------------------------------------------------------------------
-# Exercise 2, 4, 5, 7 -> methods in my class
-# ---------------------------------------------------------------------------
-class ColorTranslator:
-
-    # BT.601 coefficients, the same ones that are in the T1 slides
-    def rgb_to_yuv(self, r, g, b):
-        y = 0.257 * r + 0.504 * g + 0.098 * b + 16
-        u = -0.148 * r - 0.291 * g + 0.439 * b + 128
-        v = 0.439 * r - 0.368 * g - 0.071 * b + 128
-        return y, u, v
-
-    def yuv_to_rgb(self, y, u, v):
-        b = 1.164 * (y - 16) + 2.018 * (u - 128)
-        g = 1.164 * (y - 16) - 0.813 * (v - 128) - 0.391 * (u - 128)
-        r = 1.164 * (y - 16) + 1.596 * (v - 128)
-        return r, g, b
-
-    def to_8bit(self, values):
-        # values are stored as integers 0-255 in a real file
-        return tuple(int(min(255, max(0, round(x)))) for x in values)
-
-    # ---- exercise 4 ----
-    def resize_image(self, input_file, factor, output_file, algorithm=None):
-        # factor 2 -> 1/2, factor 4 -> 1/4 ...
-        # -2 keeps the size even (some formats need that)
-        args = ["-i", input_file, "-vf", f"scale=iw/{factor}:-2"]
-        if algorithm is not None:
-            args += ["-sws_flags", algorithm]
-        args.append(output_file)
-        run_ffmpeg(args)
-        return output_file
-
-    # ---- exercise 5 ----
-    def zigzag(self, block):
-        # go through the anti-diagonals (i + j = constant).
-        # even diagonals go up (row decreasing), odd ones go down
-        n = 8
-        block = np.asarray(block)
-        if block.shape != (n, n):
-            raise ValueError(f"zigzag needs an 8x8 block, got {block.shape}")
-        out = []
-        for d in range(2 * n - 1):
-            if d % 2 == 0:
-                i = min(d, n - 1)
-                while i >= 0 and d - i < n:
-                    out.append(block[i, d - i].item())  # .item() keeps 2.7 as 2.7
-                    i -= 1
-            else:
-                j = min(d, n - 1)
-                while j >= 0 and d - j < n:
-                    out.append(block[d - j, j].item())
-                    j -= 1
-        return out
-
-    def inverse_zigzag(self, values):
-        # same walk as zigzag() but writing instead of reading
-        n = 8
-        if len(values) != n * n:
-            raise ValueError(f"inverse_zigzag needs 64 values, got {len(values)}")
-        block = np.zeros((n, n))
-        k = 0
-        for d in range(2 * n - 1):
-            if d % 2 == 0:
-                i = min(d, n - 1)
-                while i >= 0 and d - i < n:
-                    block[i][d - i] = values[k]
-                    k += 1
-                    i -= 1
-            else:
-                j = min(d, n - 1)
-                while j >= 0 and d - j < n:
-                    block[d - j][j] = values[k]
-                    k += 1
-                    j -= 1
-        return block
-
-    # ---- exercise 7 ----
-    def rle_encode(self, values):
-        # list of (value, how many times in a row)
-        if len(values) == 0:
-            return []
-        encoded = []
-        current = values[0]
-        count = 1
-        for v in values[1:]:
-            if v == current:
-                count += 1
-            else:
-                encoded.append((int(current), count))
-                current = v
-                count = 1
-        encoded.append((int(current), count))
-        return encoded
-
-    def rle_decode(self, encoded):
-        values = []
-        for value, count in encoded:
-            values += [value] * count
-        return values
-
-
-# ---------------------------------------------------------------------------
-# Exercise 6 -> DCT + quantization
-# ---------------------------------------------------------------------------
-class DCT:
-
-    # standard JPEG luminance table (Annex K of the standard)
-    LUMA_TABLE = np.array([
-        [16, 11, 10, 16, 24, 40, 51, 61],
-        [12, 12, 14, 19, 26, 58, 60, 55],
-        [14, 13, 16, 24, 40, 57, 69, 56],
-        [14, 17, 22, 29, 51, 87, 80, 62],
-        [18, 22, 37, 56, 68, 109, 103, 77],
-        [24, 35, 55, 64, 81, 104, 113, 92],
-        [49, 64, 78, 87, 103, 121, 120, 101],
-        [72, 92, 95, 98, 112, 100, 103, 99],
-    ])
-
-    def __init__(self, quality=50):
-        self.quality = quality
-        self.table = self.quant_table(quality)
-
-    def quant_table(self, quality):
-        # scaling used by libjpeg (IJG) for the quality factor 1-100
-        quality = max(1, min(100, quality))
-        if quality < 50:
-            scale = 5000 / quality
-        else:
-            scale = 200 - 2 * quality
-        table = np.floor((self.LUMA_TABLE * scale + 50) / 100)
-        table[table < 1] = 1
-        return table
-
-    def encode(self, block):
-        # pixels 0..255 -> centered around 0 -> DCT-II
-        return dctn(block.astype(float) - 128, type=2, norm="ortho")
-
-    def decode(self, coefs):
-        return idctn(coefs, type=2, norm="ortho") + 128
-
-    def quantize(self, coefs):
-        return np.round(coefs / self.table).astype(int)
-
-    def dequantize(self, q):
-        return q * self.table
-
-
-# ---------------------------------------------------------------------------
-# Exercise 9 -> DWT
-# ---------------------------------------------------------------------------
-class DWT:
-
-    def __init__(self, wavelet="haar"):
-        self.wavelet = wavelet
-
-    def encode(self, img):
-        # pywt gives cA, (cH, cV, cD)
-        # I call them LL, LH, HL, HH (horizontal details, vertical details, diagonal)
-        LL, (LH, HL, HH) = pywt.dwt2(img.astype(float), self.wavelet)
-        return LL, LH, HL, HH
-
-    def decode(self, LL, LH, HL, HH):
-        return pywt.idwt2((LL, (LH, HL, HH)), self.wavelet)
-
-    def subbands_image(self, LL, LH, HL, HH):
-        # puts the 4 subbands in the classic square layout
-        def norm(x, details):
-            if details:
-                x = np.abs(x)  # details can be negative
-                x = x / (x.max() + 1e-9) * 255 * 3  # *3 so you can see something
-            else:
-                span = x.max() - x.min()
-                # a flat LL (constant image) would divide by 0 -> NaN
-                x = (x - x.min()) / span * 255 if span > 0 else np.zeros_like(x)
-            return np.clip(x, 0, 255)
-
-        top = np.hstack([norm(LL, False), norm(LH, True)])
-        bottom = np.hstack([norm(HL, True), norm(HH, True)])
-        return np.vstack([top, bottom]).astype(np.uint8)
 
 
 # ---------------------------------------------------------------------------
@@ -358,36 +143,6 @@ def exercise6():
         print(q)
 
 
-def mini_jpeg(img, quality):
-    # gray image -> 8x8 blocks -> DCT -> quantization -> zigzag -> RLE
-    # and back. Returns the decoded image and the number of RLE pairs
-    ct = ColorTranslator()
-    d = DCT(quality)
-    h, w = img.shape
-    # pad so the size is a multiple of 8
-    H = (h + 7) // 8 * 8
-    W = (w + 7) // 8 * 8
-    padded = np.pad(img, ((0, H - h), (0, W - w)), mode="edge")
-
-    stream = []  # all the encoded blocks
-    for i in range(0, H, 8):
-        for j in range(0, W, 8):
-            q = d.quantize(d.encode(padded[i:i + 8, j:j + 8]))
-            stream.append(ct.rle_encode(ct.zigzag(q)))
-    pairs = sum(len(b) for b in stream)
-
-    # decoder
-    out = np.zeros((H, W))
-    k = 0
-    for i in range(0, H, 8):
-        for j in range(0, W, 8):
-            q = ct.inverse_zigzag(ct.rle_decode(stream[k]))
-            out[i:i + 8, j:j + 8] = d.decode(d.dequantize(q))
-            k += 1
-    out = np.clip(np.round(out), 0, 255).astype(np.uint8)
-    return out[:h, :w], pairs
-
-
 def exercise7():
     print("\n=== 7) Run-length encoding ===")
     ct = ColorTranslator()
@@ -456,8 +211,7 @@ def exercise9():
 
     j2k = os.path.join(folder, "battle.jp2")
     w, h = Image.open(IMG).size
-    encoders = subprocess.run(["ffmpeg", "-hide_banner", "-encoders"],
-                              capture_output=True, text=True).stdout
+    encoders = call_ffmpeg(["-hide_banner", "-encoders"]).stdout
 
     if "libopenjpeg" in encoders:
         # with libopenjpeg -compression_level is the compression ratio,

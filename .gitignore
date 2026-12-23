@@ -221,3 +221,15 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- P1, S2, P2 ---
+data/
+results/
+!docs/results/
+# Never commit videos (rule of the practice)
+*.mp4
+*.mov
+*.webm
+*.mkv
+*.m4s
+*.ts

@@ -1,5 +1,5 @@
-# test_first_seminar.py
-# Unit tests for first_seminar.py (Seminar 1, exercise 10).
+# Unit tests of our S1 code (Seminar 1, exercise 10).
+# P1 changes: the import, and FFmpeg can now be in the other container.
 # Run with:  python -m pytest -v
 #
 # Expected values come from the JPEG standard / BT.601 / Haar maths, not from
@@ -14,9 +14,10 @@ import numpy as np
 import pytest
 from PIL import Image
 
-import first_seminar as fs
+import services.s1 as fs
+from services.s1 import exercises
 
-HAS_FFMPEG = shutil.which("ffmpeg") is not None
+HAS_FFMPEG = bool(shutil.which("ffmpeg") or os.getenv("FFMPEG_URL"))
 needs_ffmpeg = pytest.mark.skipif(not HAS_FFMPEG, reason="ffmpeg not installed")
 
 # JPEG zigzag order as listed in the standard (index = row * 8 + col)
@@ -442,5 +443,5 @@ class TestMiniJpeg:
 # exercise 5 output (pure python, no files needed)
 # ---------------------------------------------------------------------------
 def test_exercise5_prints_true(capsys):
-    fs.exercise5()
+    exercises.exercise5()
     assert "inverse is the same block: True" in capsys.readouterr().out

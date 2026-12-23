@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monster API</title>
+<style>
+  :root { color-scheme: dark; --bg:#12160f; --card:#1c2218; --ink:#eef3e8;
+          --soft:#a3b096; --acc:#b6f04a; --line:#333c2c; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font:16px/1.5 system-ui, sans-serif; }
+  main { max-width:860px; margin:auto; padding:32px 16px; display:grid; gap:16px; }
+  h1 { margin:0; font-size:2rem; } h2 { margin:0 0 12px; font-size:1.05rem; }
+  p { margin:4px 0; color:var(--soft); }
+  section { background:var(--card); border:1px solid var(--line);
+            border-radius:12px; padding:20px; }
+  form, .row { display:flex; flex-wrap:wrap; gap:12px; align-items:end; }
+  label { display:grid; gap:4px; font-size:.85rem; color:var(--soft); }
+  input, select, button { font:inherit; padding:9px 12px; border-radius:8px;
+    border:1px solid var(--line); background:var(--bg); color:var(--ink);
+    max-width:100%; }
+  button { background:var(--acc); color:#12160f; font-weight:600; cursor:pointer; }
+  button:disabled { opacity:.4; cursor:default; }
+  progress { width:100%; height:12px; accent-color:var(--acc); }
+  video { width:100%; border-radius:8px; background:#000; }
+  pre { overflow:auto; max-height:320px; font-size:.8rem; color:var(--soft); }
+  a { color:var(--acc); } [hidden] { display:none !important; }
+</style>
+<main>
+  <header><h1>Monster API</h1>
+    <p>Upload a video, choose what to do with it, play the result.
+       <a href="/docs">API docs</a></p></header>
+  <section><h2>1. Upload</h2>
+    <form id="upload"><input type="file" id="file" accept="video/*" required
+      aria-label="Video file"><button>Upload</button></form>
+    <p id="uploaded"></p></section>
+  <section><h2>2. Process</h2>
+    <form id="process">
+      <label>Operation<select id="action">
+        <option value="convert">Convert codec</option>
+        <option value="stream">Ladder + HLS streaming</option>
+        <option value="motion-vectors">Macroblocks and motion vectors</option>
+        <option value="histogram">YUV histogram</option>
+        <option value="container">20 s with 3 audio tracks</option>
+        <option value="codec-wars">Codec wars (slow)</option></select></label>
+      <label id="codecBox">Codec<select id="codec">
+        <option value="vp8">VP8</option><option value="vp9">VP9</option>
+        <option value="h265">H.265</option><option value="av1">AV1</option>
+        </select></label>
+      <label id="kbpsBox">Bitrate (kbps)<input id="kbps" type="number"
+        value="2000" min="50" max="50000"></label>
+      <button id="go" disabled>Start</button></form>
+    <div id="progressBox" hidden><p id="status" role="status"></p>
+      <progress id="bar" max="100" value="0" aria-label="Progress"></progress>
+    </div></section>
+  <section id="output" hidden><h2>3. Result</h2>
+    <video id="player" controls hidden></video>
+    <div class="row" id="qualityBox" hidden>
+      <label>Quality<select id="quality"></select></label>
+      <p>Playing now: <strong id="now">-</strong></p></div>
+    <p id="playError"></p>
+    <pre id="json"></pre></section>
+</main>
+<script src="hls.light.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let videoId = null, hls = null;
+
+async function call(url, options) {
+  const answer = await fetch(url, options);
+  const data = await answer.json();
+  if (!answer.ok) throw new Error(typeof data.detail === "string"
+    ? data.detail : JSON.stringify(data.detail));
+  return data;
+}
+
+$("upload").onsubmit = async event => {
+  event.preventDefault();
+  const body = new FormData();
+  body.append("file", $("file").files[0]);
+  $("go").disabled = true;
+  $("uploaded").textContent = "Uploading…";
+  try {
+    const { video_id, info } = await call("/videos", { method: "POST", body });
+    videoId = video_id;
+    $("uploaded").textContent = `Ready: ${info.codec}, ` +
+      `${info.width}×${info.height}, ${info.duration_s.toFixed(1)} s`;
+    $("go").disabled = false;
+  } catch (error) { $("uploaded").textContent = "Error: " + error.message; }
+};
+
+$("action").onchange = () => {
+  $("codecBox").hidden = $("action").value !== "convert";
+  $("kbpsBox").hidden = !["convert", "codec-wars"].includes($("action").value);
+};
+
+$("process").onsubmit = async event => {
+  event.preventDefault();
+  const action = $("action").value, query = new URLSearchParams();
+  if (action === "convert") query.set("codec", $("codec").value);
+  if (["convert", "codec-wars"].includes(action)) query.set("kbps", $("kbps").value);
+  $("go").disabled = true; $("progressBox").hidden = false; $("output").hidden = true;
+  try {
+    let job = await call(`/videos/${videoId}/${action}?${query}`, { method: "POST" });
+    while (["queued", "running"].includes(job.status)) {
+      $("bar").value = job.progress;
+      $("status").textContent = `${job.status} · ${job.progress}%`;
+      await new Promise(done => setTimeout(done, 700));
+      job = await call(`/jobs/${job.job_id}`);
+    }
+    if (job.status === "failed") throw new Error(job.error);
+    $("bar").value = 100; $("status").textContent = "Done";
+    show(job.result);
+  } catch (error) { $("status").textContent = "Error: " + error.message; }
+  $("go").disabled = false;
+};
+
+function show(result) {
+  const player = $("player");
+  if (hls) { hls.destroy(); hls = null; }
+  player.removeAttribute("src");
+  $("output").hidden = false; $("playError").textContent = "";
+  $("json").textContent = JSON.stringify(result, null, 2);
+  player.hidden = !(result.url || result.master);
+  $("qualityBox").hidden = true;
+  if (result.master && window.Hls && Hls.isSupported()) playHls(result.master);
+  else if (result.master || result.url) player.src = result.master || result.url;
+}
+
+$("player").onerror = () => { if ($("player").src) $("playError").textContent =
+  "This browser can't play this codec (common with H.265). The file is still correct."; };
+
+function playHls(master) {
+  hls = new Hls();
+  hls.on(Hls.Events.MANIFEST_PARSED, () => {
+    $("quality").innerHTML = '<option value="-1">Auto</option>' + hls.levels
+      .map((level, i) => `<option value="${i}">${level.height}p</option>`).join("");
+    $("qualityBox").hidden = false;
+  });
+  hls.on(Hls.Events.LEVEL_SWITCHED, (_, data) => {
+    const level = hls.levels[data.level];
+    $("now").textContent = `${level.height}p · ${Math.round(level.bitrate / 1000)} kbps`;
+  });
+  hls.on(Hls.Events.ERROR, (_, data) => {
+    if (data.fatal) $("playError").textContent = "Playback error: " + data.details;
+  });
+  hls.loadSource(master);
+  hls.attachMedia($("player"));
+}
+// Changing nextLevel switches quality without stopping the video
+$("quality").onchange = () => { hls.nextLevel = Number($("quality").value); };
+</script>
+</html>

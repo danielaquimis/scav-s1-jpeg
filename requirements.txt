@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+python-multipart
+httpx
+pytest
+pytest-cov
+numpy
+scipy
+pywavelets
+pillow

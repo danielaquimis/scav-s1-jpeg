@@ -1,0 +1,27 @@
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      DATA_DIR: /data
+      FFMPEG_URL: http://ffmpeg:9000
+    volumes:
+      - media:/data
+    depends_on:
+      ffmpeg:
+        condition: service_healthy
+
+  # No "ports": only the API can reach the worker, never the outside world
+  ffmpeg:
+    build: ./ffmpeg_worker
+    volumes:
+      - media:/data
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9000/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  media:
