@@ -1,23 +1,31 @@
 # AI as attacker (P1 ex 10)
 
-Run by Claude without Docker. Repeat them against the containers and add the commit links.
+We asked an AI (Claude) for ways to break our API and tried them against the Docker containers. Most of them are automated in `tests/test_attacks.py` and `tests/test_cleanup.py`.
 
-| Attack | Did it work? | Defence | Commit |
-|---|---|---|---|
-| `../../etc/passwd` as file name | No | The client's name is never used | |
-| `a;rm -rf /.png` as file name | No | FFmpeg gets a list of arguments, no shell | |
-| Corrupt image (random text, empty) | No, 400 | ffprobe checks every upload | |
-| Truncated PNG (8 bytes) | Partly: rejected, but with a wrong 413 | 0 pixels is now 400 | |
-| Image over the size limit | No, 413 | Size counted while saving | |
-| 60000x60000 PNG in few bytes | No, rejected | Pixel limit before decoding | |
-| HLS playlist renamed to .mp4 that points to a server file | No, 400 | `-format_whitelist` without playlists | |
-| Big photo to the mini-JPEG (pure Python, slow) | No, 413 | Limit of 4 megapixels in that endpoint | |
-| `*` or `..` as video id | No, 404 | Only 32 hex characters | |
-| 100 resize requests at once | No: 100 answers with 200 in 7.8 s | At most 2 FFmpeg processes | |
-| More than 10 active video jobs | No, 429 | Queue limit | |
-| Calling the worker with `sh` | No, 400 | Only ffmpeg and ffprobe | |
+## Best attack: filling the disk
+**Did it work?** Yes. Every uploaded video and every result stayed in `/data` forever, so uploading many videos would fill the disk.
 
-## Weak points not fixed yet (good candidates to find AND fix)
-- Uploading many big videos fills the disk: nothing deletes them.
-- The upload is written to a temporary file by the framework before our size check, so a huge body still uses disk for a moment.
-- A 1-hour video keeps one of the two workers busy for a long time: there is no duration limit.
+**Fix:** when the storage passes 5 GB, the API deletes first the videos that are both big and old. It never deletes while a job is running. The test `test_attack_fill_the_disk` fails without the fix and passes with it.
+
+**Commit:** https://github.com/danielaquimis/scav-s1-jpeg/commit/8d0e28f
+
+## All the attacks
+
+| Attack | Did it work? | Defence |
+|---|---|---|
+| Fill the disk with videos | **Yes, fixed** | Storage limit, see above |
+| Truncated PNG (8 bytes) | **Partly, fixed**: rejected, but with a wrong error (413) | An image with 0 pixels is now a 400 |
+| 100 requests at once | No: 100 answers with code 200 | At most 2 FFmpeg processes, the rest wait |
+| `../../etc/passwd` as file name | No | The client's file name is never used |
+| `a;rm -rf /.png` as file name | No | FFmpeg gets a list of arguments, no shell |
+| Corrupt or empty image | No, 400 | ffprobe checks every upload |
+| Image over the size limit | No, 413 | Size counted while saving (tested with a lower limit) |
+| 60000x60000 PNG in a few bytes | No, rejected | Pixel limit before decoding |
+| Big photo to the mini-JPEG (slow, pure Python) | No, 413 | Limit of 4 megapixels (tested with a lower limit) |
+| Playlist renamed to .mp4 that reads a server file | No, 400 | Playlists are not accepted |
+| `*` or `..` as video id | No, 404 | Only our own ids are accepted |
+| Too many video jobs | No, 429 | Queue limit (tested with a lower limit) |
+| Asking the FFmpeg worker to run `sh` | No, 400 | Only ffmpeg and ffprobe |
+
+## Not fixed
+- There is no limit on the length of a video, a very long one keeps one of the two workers busy.
