@@ -3,7 +3,11 @@ services:
     build: .
     ports:
       - "8000:8000"
+    read_only: true
     environment:
+      TMPDIR: /data
+      COVERAGE_FILE: /data/.coverage
+      PYTEST_ADDOPTS: "-p no:cacheprovider"
       DATA_DIR: /data
       FFMPEG_URL: http://ffmpeg:9000
     volumes:
@@ -16,6 +20,7 @@ services:
   ffmpeg:
     build: ./ffmpeg_worker
     mem_limit: 3g
+    read_only: true
     volumes:
       - media:/data
     healthcheck:
