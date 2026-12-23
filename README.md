@@ -121,7 +121,8 @@ Source: 20 seconds of Big Buck Bunny (1080p, H.264). All the results come from `
 ### S2 Ex 1: context for the agent
 [AI_CONTEXT.md](AI_CONTEXT.md)
 
-In order to have more space, we just save what have changed, in this case the ear of the bunny move while the grass, trees or cloud remain unmoved or minimum changed happened, P and B represent what have changed while I is the total image in KB. So we only save what has changed, but it has a catch, if we jump to another frame we need information of last I , needs to recollect the  previous info  so it does the appropriate changes.
+PENDING: before/after comparison
+
 ### S2 Ex 2: resolution
 `POST /videos/{id}/resize?height=480`. From 1920x1080 to 854x480: [info of the result](docs/s2/ex2_resize.json)
 
@@ -169,7 +170,6 @@ Raw sizes are calculated (width x height x 3, 2 or 1.5 bytes x 480 frames). With
 | 250 | 0 | 7.72 | 2 x 121.8 KB | 478 x 15.6 KB | - | `IPPPPPPPPPPPPPPP` |
 | 1 | 0 | 33.29 | 480 x 69.4 KB | - | - | `IIIIIIIIIIIIIIII` |
 
-PENDING: our paragraph
-
+In order to have more space, we just save what have changed, in this case the ear of the bunny move while the grass, trees or cloud remain unmoved or minimum changed happened, P and B represent what have changed while I is the total image. So we only save what has changed, but it has a catch, if we jump to another frame we need information of previous  I , needs to recollect the info of frame so it does the appropriate changes. Where g=1 weights 33 MB while g=250 weights 7.7 MB. 
 ### S2 Ex 10: prompt battle
 PENDING
