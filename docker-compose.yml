@@ -15,6 +15,7 @@ services:
   # No "ports": only the API can reach the worker, never the outside world
   ffmpeg:
     build: ./ffmpeg_worker
+    mem_limit: 3g
     volumes:
       - media:/data
     healthcheck:
