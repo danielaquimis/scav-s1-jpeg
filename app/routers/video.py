@@ -25,6 +25,17 @@ def start(function, path, *args, steps=1, duration=None):
     return jobs.submit(function, path, *args, duration=duration, steps=steps)
 
 
+def check_length(seconds):
+    """Refuse videos that are too long, or that don't say their length."""
+    if seconds <= 0:
+        raise HTTPException(400, "The video does not say its length")
+    if seconds > config.MAX_VIDEO_SECONDS:
+        limit = config.MAX_VIDEO_SECONDS / 60
+        raise HTTPException(413, f"The video is too long: it lasts "
+                                 f"{seconds / 60:.1f} minutes and the limit "
+                                 f"is {limit:g}")
+
+
 @router.post("/videos", status_code=201, tags=["videos"])
 def upload(file: UploadFile = File()):
     """Upload a video. Use the returned video_id in the other endpoints."""
@@ -33,9 +44,13 @@ def upload(file: UploadFile = File()):
     save_upload(file, path, config.MAX_VIDEO_BYTES)
     try:
         info = videos.info(path)
+        check_length(info["duration_s"])
     except (FFmpegError, ValueError, LookupError) as error:
         path.unlink()
         raise HTTPException(400, "Not a valid video") from error
+    except HTTPException:
+        path.unlink()
+        raise
     return {"video_id": path.stem, "info": info}
 
 
