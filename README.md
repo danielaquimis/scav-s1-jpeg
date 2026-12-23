@@ -214,9 +214,34 @@ We added rules about refactoring to [AI_CONTEXT.md](AI_CONTEXT.md) and gave the 
 ### Ex 3: Codec Wars
 `python3 scripts/codec_wars.py bbb_20s.mp4`
 
-TODO: table and chart (docs/codec_wars.md, docs/codec_wars.png)
+Measured on a 2-core cloud machine, not on our computer. Table: [docs/codec_wars.md](docs/codec_wars.md)
 
-TODO: our analysis, written without AI: when is AV1 worth it?
+![codec wars](docs/codec_wars.png)
+
+#### Bitrates and making a fair comparison
+Keep in mind that these totals are actual measurements, while the video-only estimates assume the audio sits around 128 kbps. When comparing codecs, a clear winner is one that scores higher quality using fewer bits. By that rule, AV1 beats both VP8 (93.07 VMAF at 2,065 kbps vs. 77.39 at 2,318 kbps) and VP9 (81.21 at 2,759 kbps), and H.265 also beats VP9 (94.89 at 2,607 kbps).
+H.265 also undoubtedly beats VP8. It did use 12% more bits, so it’s not a fair fight, but a difference in quality of 17.5 is difficult to attribute to bitrate alone.
+The other two comparisons are a toss-up. H.265 scored 1.8 points more than AV1 but required 26% more bits. VP9, however, scored 3.8 points more but required 19% more bits compared to VP8. Remember, this is all from a single 20-second clip, at one target bitrate, and with an average VMAF.
+
+#### Encoding speed
+All four tests were single-pass, average-bitrate encodes run on a 2-core machine:
+- AV1 (SVT, -preset 8): 16.6 s
+- VP8 (-deadline good -cpu-used 4): 22.7 s
+- H.265 (-preset medium): 51.4 s
+- VP9 (-deadline good -cpu-used 4 -row-mt 1): 57.9 s
+
+The presets don't have the same meaning for each encoder, so this is a comparison of different preset settings. If you drop AV1 to preset 4, it will be much slower and may even come in last. The x265 preset would have a significant effect on H.265. Running this on a multi-core machine might change the rankings.
+
+#### What AV1 costs you besides time
+- Reach: On Apple devices, Safari needs to be version 17 or later with a hardware decoder, so older Apple devices such as older phones and Macs are left out.
+- Battery and playback: Many budget and mid-range phones lack AV1 hardware support. Forcing them to decode in software drains the battery faster and can cause lower-end phones to drop frames.
+- Duplication. You still need to keep H.264 as a back-up. You are paying for both versions of the video.
+- Engineering work: The HlsPackager will likely need an update so it can produce fMP4 segments instead of.ts.
+
+#### When it actually pays off
+AV1 starts making sense when the bandwidth you save across all your views outweighs the extra encoding, storage, and engineering costs. That usually happens with a popular video library watched primarily on newer devices with AV1 hardware. On the flip side, it's probably not worth the hassle if your videos don't get many views, your audience is on older gear, or you need files processed quickly on modest hardware.
+If you save 30% on a 4,500 kbps stream and you have delivery costs of $0.02 per GB, you would save about $0.012 per viewer-hour. In this case, it would cost you $122 for every 10,000 hours or $12150 for a million hours.
+In any case, I think that it is a good idea to encode with H.264 and AV1 at different bitrates to see how many bits each encoder needs to hit the same VMAF score.
 
 ### Ex 4: encoding ladder
 `POST /videos/{id}/ladder`
@@ -238,7 +263,9 @@ TODO: our analysis, written without AI: when is AV1 worth it?
 ### Ex 5 and 6: HLS stream and demo
 `POST /videos/{id}/stream`, then play it in http://localhost:8000
 
-TODO: screen recording while changing the quality
+The player switching between 360p, 480p, 720p and 1080p with Big Buck Bunny. This is an automated recording made by the AI agent in a headless browser outside Docker, not a capture of our screen.
+
+![player changing quality](docs/p2/ex5_player.gif)
 
 ### Ex 7: issue, agent pull request, review by a second AI
 TODO: links to the issue, the pull request and the review, and our decision

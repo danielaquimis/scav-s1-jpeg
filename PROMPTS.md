@@ -126,3 +126,5 @@ The prompt, the tests and the table were written by the AI agent of session 4 (a
 **What the agent did:** added refactoring rules to `AI_CONTEXT.md`, refactored `services/video.py` (ex 8), measured before and after, and drafted the README P2 section (with the ex 4 justification) and `AI_EVALUATION.md`. It left the texts that must be ours as TODO.
 
 **How it was verified:** 151 tests pass and 1 is skipped, before and after, outside Docker. It did not run Codec Wars with Big Buck Bunny.
+
+Later in session 5 the agent ran Codec Wars with Big Buck Bunny on its own 2-core cloud machine (`docs/codec_wars.md`, `docs/codec_wars.png`) and made the ex 5 recording (`docs/p2/ex5_player.gif`).
