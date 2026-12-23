@@ -1,0 +1,22 @@
+Input #0, mov,mp4,m4a,3gp,3g2,mj2, from 'bbb_container.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomdby1iso2avc1mp41
+    encoder         : Lavf61.7.100
+  Duration: 00:00:20.00, start: 0.000000, bitrate: 3115 kb/s
+  Stream #0:0[0x1](eng): Video: h264 (High) (avc1 / 0x31637661), yuv420p(tv, bt709, progressive), 1920x1080, 2688 kb/s, 24 fps, 24 tbr, 12288 tbn (default)
+    Metadata:
+      handler_name    : Apple Video Media Handler
+      encoder         : Lavc61.19.100 libx264
+  Stream #0:1[0x2](eng): Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, mono, fltp, 129 kb/s (default)
+    Metadata:
+      handler_name    : Apple Sound Media Handler
+  Stream #0:2[0x3](eng): Audio: mp3 (mp3float) (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 96 kb/s (default)
+    Metadata:
+      handler_name    : Apple Sound Media Handler
+  Stream #0:3[0x4](eng): Audio: ac3 (ac-3 / 0x332D6361), 48000 Hz, stereo, fltp, 192 kb/s (default)
+    Metadata:
+      handler_name    : Apple Sound Media Handler
+    Side data:
+      Audio Service Type: main

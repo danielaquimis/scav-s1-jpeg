@@ -30,6 +30,9 @@ class FFmpegClient:
             raise FFmpegError(f"FFmpeg worker unreachable: {error}") from error
         result = response.json()
         if result["returncode"] != 0:
+            if result["returncode"] < 0:  # e.g. -11 = segmentation fault
+                raise FFmpegError(
+                    f"FFmpeg crashed (signal {-result['returncode']})")
             last_lines = result["stderr"].strip().splitlines()[-4:]
             raise FFmpegError(" | ".join(last_lines) or "unknown error")
         return result

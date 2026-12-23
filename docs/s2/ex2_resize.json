@@ -1,0 +1,14 @@
+{
+  "container": "mov,mp4,m4a,3gp,3g2,mj2",
+  "duration_s": 20.01,
+  "bitrate_bps": 800224,
+  "size_bytes": 2001562,
+  "codec": "h264",
+  "profile": "High",
+  "level": 30,
+  "width": 854,
+  "height": 480,
+  "fps": 24.0,
+  "pix_fmt": "yuv420p",
+  "has_audio": true
+}

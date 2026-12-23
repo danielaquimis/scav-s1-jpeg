@@ -116,16 +116,23 @@ class VideoProcessor:
 
         The H.264 decoder exports both, so other codecs go to H.264 first.
         """
-        source = path
-        if self.info(path)["codec"] != "h264":
+        source, info = path, self.info(path)
+        if info["codec"] != "h264":
             source = self.new_path()
             self.ffmpeg.run(["-i", path, *X264, "-pix_fmt", "yuv420p",
                              "-an", source])
         out = self.new_path()
+        # H.264 works with whole 16x16 macroblocks: 1080 lines are coded as
+        # 1088. codecview draws the last row outside the image and crashes,
+        # so we add the missing lines, draw, and cut them again.
+        width, height = info["width"] // 2 * 2, info["height"] // 2 * 2
+        graph = ("pad=ceil(iw/16)*16:ceil(ih/16)*16,"
+                 "codecview=mv=pf+bf+bb:block=1,"
+                 f"crop={width}:{height}:0:0")
         self.ffmpeg.run([
             # Decoder options: they must go BEFORE -i
             "-flags2", "+export_mvs", "-export_side_data", "+venc_params",
-            "-i", source, "-vf", "codecview=mv=pf+bf+bb:block=1",
+            "-i", source, "-vf", graph,
             *X264, "-pix_fmt", "yuv420p", "-c:a", "aac", out], job)
         if source != path:
             source.unlink()

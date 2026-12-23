@@ -1,7 +1,7 @@
 """S2 and P2 endpoints."""
 import pytest
 
-from app import deps
+from app import config, deps
 
 
 def codec_of(client, result):
@@ -45,6 +45,18 @@ def test_motion_vectors_are_drawn(client, video_id, run_job):
     log = deps.ffmpeg.run(["-i", drawn, "-i", original, "-lavfi", "ssim",
                            "-f", "null", "-"])["stderr"]
     assert float(log.split("All:")[1].split()[0]) < 0.95
+
+
+def test_motion_vectors_partial_macroblock(client, run_job):
+    """180 is not a multiple of 16, like 1080: it used to crash FFmpeg."""
+    path = config.TMP / "test_180.mp4"
+    deps.ffmpeg.run(["-f", "lavfi", "-i", "testsrc2=s=320x180:d=1",
+                     "-pix_fmt", "yuv420p", "-c:v", "libx264", path])
+    answer = client.post("/videos", files={"file": path.read_bytes()}).json()
+    job = run_job(f"/videos/{answer['video_id']}/motion-vectors")
+    assert job["status"] == "done", job["error"]
+    info = client.get(f"/videos/{job['result']['video_id']}/info").json()
+    assert (info["width"], info["height"]) == (320, 180)
 
 
 def test_histogram_is_wider(client, video_id, run_job):
